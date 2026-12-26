@@ -60,3 +60,9 @@ Base.promote_rule(::Type{Measurement{T}}, ::Type{S}) where {T<:AbstractFloat, S<
 Base.promote_rule(::Type{Measurement{T}},
                   ::Type{Measurement{S}}) where {T<:AbstractFloat, S<:AbstractFloat} =
     Measurement{promote_type(T, S)}
+
+# `Base.promote_rule(::Type{BigFloat}, ::Type{<:Real})` returns `BigFloat`, so without this
+# method the reverse of the rule above disagrees with it and
+# `promote_type(Measurement{Float64}, BigFloat)` recurses until the stack overflows (#179).
+Base.promote_rule(::Type{BigFloat}, ::Type{Measurement{T}}) where {T<:AbstractFloat} =
+    Measurement{promote_type(BigFloat, T)}
