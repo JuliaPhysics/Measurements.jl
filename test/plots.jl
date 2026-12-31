@@ -91,3 +91,41 @@ rec = RecipesBase.apply_recipe(Dict{Symbol, Any}(:uncertainty_plot => :none), x,
 
 # `(Real, Measurement)`: unrecognised
 @test_throws ErrorException RecipesBase.apply_recipe(Dict{Symbol, Any}(:uncertainty_plot => :hello), x, z)
+
+@testset "Measurements with missing data" begin
+    for T in (Float32, Float64)
+        mixed = Union{Missing, Measurement{T}}[T(1) ± T(0.1), missing, T(3) ± T(0.3)]
+        vals = Union{Missing,T}[T(1), missing, T(3)]
+        errors = T[T(0.1), NaN, T(0.3)]
+        plain = T[1,2,3]
+        for (mode, attr) in ((:bar, :yerror), (:ribbon, :ribbon))
+            rec = RecipesBase.apply_recipe(Dict{Symbol,Any}(:uncertainty_plot=>mode), mixed)
+            @test length(rec) == 1
+            @test isequal(rec[1].args, (vals,))
+            @test isequal(getfield(rec[1],1)[attr], errors)
+            rec = RecipesBase.apply_recipe(Dict{Symbol,Any}(:uncertainty_plot=>mode), plain, mixed)
+            @test length(rec) == 1
+            @test isequal(rec[1].args, (plain, vals))
+            @test isequal(getfield(rec[1],1)[attr], errors)
+        end
+        rec = RecipesBase.apply_recipe(Dict{Symbol,Any}(:uncertainty_plot=>:none), mixed)
+        @test length(rec) == 1
+        @test isequal(rec[1].args, (vals,))
+        @test getfield(rec[1],1) == Dict{Symbol,Any}(:uncertainty_plot=>:none)
+        rec = RecipesBase.apply_recipe(Dict{Symbol,Any}(), mixed, plain)
+        @test length(rec) == 1
+        @test isequal(rec[1].args, (vals, plain))
+        @test isequal(getfield(rec[1],1)[:xerror], errors)
+        rec = RecipesBase.apply_recipe(Dict{Symbol,Any}(), mixed, mixed)
+        @test length(rec) == 1
+        @test isequal(rec[1].args, (vals, vals))
+        @test isequal(getfield(rec[1],1)[:xerror], errors)
+        @test isequal(getfield(rec[1],1)[:yerror], errors)
+        allmissing = Union{Missing,Measurement{T}}[missing,missing]
+        rec = RecipesBase.apply_recipe(Dict{Symbol,Any}(), allmissing)
+        @test length(rec) == 1
+        @test isequal(rec[1].args, ([missing,missing],))
+        @test isequal(getfield(rec[1],1)[:yerror], T[NaN,NaN])
+    end
+    @test !applicable(RecipesBase.apply_recipe, Dict{Symbol,Any}(), [missing,missing])
+end

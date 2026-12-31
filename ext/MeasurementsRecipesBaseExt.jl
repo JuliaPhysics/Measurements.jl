@@ -24,11 +24,24 @@ Unrecognized value for `uncertainty_plot` keyword.
 Expecting either of `:bar` (default), `:ribbon`, or `:none`.
 """
 
-@recipe function f(y::AbstractArray{<:Measurement}; uncertainty_plot = :bar)
+# Include arrays of concrete measurements interspersed with missing data, but
+# not arrays of Missing alone (which need no measurement recipe).
+const MeasurementArray = Union{
+    AbstractArray{<:Measurement},
+    AbstractArray{Union{Missing, Measurement{T}}} where {T<:AbstractFloat}
+}
+
+plot_uncertainty(y) = uncertainty.(y)
+function plot_uncertainty(y::AbstractArray{Union{Missing, Measurement{T}}}) where {T<:AbstractFloat}
+    # Keep the gaps aligned with the plotted values, including for ribbons.
+    map(v -> ismissing(v) ? T(NaN) : uncertainty(v), y)
+end
+
+@recipe function f(y::MeasurementArray; uncertainty_plot = :bar)
     if uncertainty_plot === :ribbon
-        ribbon := uncertainty.(y)
+        ribbon := plot_uncertainty(y)
     elseif uncertainty_plot === :bar
-        yerror := uncertainty.(y)
+        yerror := plot_uncertainty(y)
     elseif uncertainty_plot === :none
         nothing
     else
@@ -44,22 +57,22 @@ end
     value.(x), value.(y)
 end
 
-@recipe function f(x::AbstractArray{<:Measurement}, y::AbstractArray{<:Measurement})
-    xerror := uncertainty.(x)
-    yerror := uncertainty.(y)
+@recipe function f(x::MeasurementArray, y::MeasurementArray)
+    xerror := plot_uncertainty(x)
+    yerror := plot_uncertainty(y)
     value.(x), value.(y)
 end
 
-@recipe function f(x::AbstractArray{<:Measurement}, y::AbstractArray)
-    xerror := uncertainty.(x)
+@recipe function f(x::MeasurementArray, y::AbstractArray)
+    xerror := plot_uncertainty(x)
     value.(x), y
 end
 
-@recipe function f(x::AbstractArray, y::AbstractArray{<:Measurement}; uncertainty_plot = :bar)
+@recipe function f(x::AbstractArray, y::MeasurementArray; uncertainty_plot = :bar)
     if uncertainty_plot === :ribbon
-        ribbon := uncertainty.(y)
+        ribbon := plot_uncertainty(y)
     elseif uncertainty_plot === :bar
-        yerror := uncertainty.(y)
+        yerror := plot_uncertainty(y)
     elseif uncertainty_plot === :none
         nothing
     else
