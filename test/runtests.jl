@@ -239,6 +239,10 @@ end
         Measurement{Float64}
     @test promote_type(Measurement{BigFloat}, Measurement{Float64}) ==
         Measurement{BigFloat}
+    @test promote_type(Measurement{Float64}, BigFloat) == Measurement{BigFloat}
+    @test promote_type(BigFloat, Measurement{Float64}) == Measurement{BigFloat}
+    @test promote(1.0 ± 0.1, BigFloat(2)) ==
+        (Measurement{BigFloat}(1 ± 0.1), Measurement{BigFloat}(2 ± 0))
 
     @test convert(Measurement{Float64}, 1+0im) ≈ 1.0±0.0
     @test_throws InexactError convert(Measurement{Float64}, 1+1im)
