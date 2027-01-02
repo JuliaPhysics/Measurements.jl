@@ -465,7 +465,7 @@ end
 
 function Base.atan(a::Measurement, b::Real)
     x = a.val
-    return result(atan(x, b), -b/(abs2(x) + abs2(b)), a)
+    return result(atan(x, b), b/(abs2(x) + abs2(b)), a)
 end
 
 function Base.atan(a::Real, b::Measurement)
@@ -538,7 +538,7 @@ end
 function Base.sech(a::Measurement)
     aval = a.val
     val = sech(aval)
-    return result(val, val*tanh(aval), a)
+    return result(val, -val*tanh(aval), a)
 end
 
 function Base.cot(a::Measurement)
