@@ -498,6 +498,9 @@ end
     @test @inferred(atan(x, y)) ≈ measurement(0.6435011087932844, 0.028844410203711916)
     @test @inferred(atan(x, 5)) ≈ measurement(0.5404195002705842, 0.014705882352941178)
     @test @inferred(atan(-3, y)) ≈ measurement(-0.6435011087932844, 0.024)
+    # Check we got the sign of the derivatives right.
+    @test Measurements.derivative(atan(x, 5), x) ≈ 5 / 34
+    @test Measurements.derivative(atan(-3, y), y) ≈ 3 / 25
 end
 
 @testset "Reciprocal trig functions" begin
@@ -520,6 +523,8 @@ end
         @test @inferred(cot(a)) ≈ 1/tan(a)
         @test @inferred(cotd(a)) ≈ 1/tan(deg2rad(a))
         @test @inferred(coth(a)) ≈ 1/tanh(a)
+        # Check we got the sign of the derivative right.
+        @test Measurements.derivative(sech(a), a) ≈ Measurements.derivative(1/cosh(a), a)
     end
 end
 
